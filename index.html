@@ -1,0 +1,368 @@
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>推しうちわメーカー | オリジナル応援うちわデザインスタジオ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (推し活にぴったりな太字・可愛い日本語フォント) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Kiwi+Maru:wght@500&family=M+PLUS+Rounded+1c:wght@700;900&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+  <!-- Font Awesome (UIアイコン用) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: #f3f4f6;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9ca3af;
+    }
+
+    /* レンジスライダーのUTme!風クリーンデザイン */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #e5e7eb;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #111827;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* キャンバス操作中の選択防止 */
+    #uchiwaCanvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+    }
+    #uchiwaCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* カラーピッカーの見た目調整 */
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      border-radius: 9999px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 2px solid #e5e7eb;
+      border-radius: 9999px;
+    }
+
+    /* ドット柄のスタジオ背景 */
+    .studio-bg {
+      background-color: #f3f4f6;
+      background-image: radial-gradient(#d1d5db 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* トーストアニメーション */
+    @keyframes fadeInOut {
+      0% { opacity: 0; transform: translateY(-10px) translateX(-50%); }
+      15% { opacity: 1; transform: translateY(0) translateX(-50%); }
+      85% { opacity: 1; transform: translateY(0) translateX(-50%); }
+      100% { opacity: 0; transform: translateY(-10px) translateX(-50%); }
+    }
+    .toast-anim {
+      animation: fadeInOut 2.5s ease forwards;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- ヘッダー（UTme!風のクリーンなトップバー） -->
+  <header class="bg-white border-b border-gray-200 px-4 sm:px-6 h-14 flex items-center justify-between shrink-0 z-20 shadow-sm">
+    <div class="flex items-center gap-3">
+      <div class="bg-black text-white w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm tracking-tighter">
+        推
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-black tracking-tight text-gray-900 leading-none">
+          推しうちわメーカー
+        </h1>
+        <p class="text-[10px] text-gray-500 font-medium hidden sm:block mt-0.5">
+          JUMBO UCHIWA DESIGN STUDIO
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button id="btnUndo" onclick="undo()" title="元に戻す" class="p-2 text-gray-600 hover:text-black hover:bg-gray-100 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed">
+        <i class="fa-solid fa-rotate-left"></i>
+      </button>
+      <button id="btnClear" onclick="openResetModal()" class="px-3 py-1.5 text-xs sm:text-sm font-bold text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition flex items-center gap-1.5">
+        <i class="fa-regular fa-trash-can"></i>
+        <span class="hidden sm:inline">クリア</span>
+      </button>
+      <button id="btnDownload" onclick="downloadUchiwa()" class="px-4 py-2 bg-black hover:bg-gray-800 text-white text-xs sm:text-sm font-bold rounded-full shadow-sm transition flex items-center gap-2 active:scale-95">
+        <i class="fa-solid fa-download"></i>
+        <span>画像を保存</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- メインワークスペース -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+    <!-- 左側：うちわプレビューキャンバス -->
+    <section class="flex-1 studio-bg flex flex-col items-center justify-center relative p-2 sm:p-4 overflow-hidden min-h-[42vh] lg:min-h-0">
+      <!-- キャンバスコンテナ -->
+      <div id="canvasWrapper" class="relative w-full h-full flex items-center justify-center max-w-[600px] max-h-[680px]">
+        <canvas id="uchiwaCanvas" class="max-w-full max-h-full drop-shadow-xl"></canvas>
+      </div>
+
+      <!-- 選択中要素のクイック操作バー（キャンバス下部にフローティング） -->
+      <div id="floatingActions" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur border border-gray-200 rounded-full shadow-lg px-2 py-1.5 flex items-center gap-1 z-10">
+        <button onclick="moveLayer(1)" title="前面へ" class="px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100 rounded-full transition flex items-center gap-1">
+          <i class="fa-solid fa-arrow-up"></i><span class="hidden sm:inline">前面へ</span>
+        </button>
+        <button onclick="moveLayer(-1)" title="背面へ" class="px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100 rounded-full transition flex items-center gap-1">
+          <i class="fa-solid fa-arrow-down"></i><span class="hidden sm:inline">背面へ</span>
+        </button>
+        <div class="w-px h-4 bg-gray-200 mx-0.5"></div>
+        <button onclick="duplicateSelected()" title="複製" class="px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100 rounded-full transition flex items-center gap-1">
+          <i class="fa-regular fa-copy"></i><span class="hidden sm:inline">複製</span>
+        </button>
+        <button onclick="deleteSelected()" title="削除" class="px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-full transition flex items-center gap-1">
+          <i class="fa-regular fa-trash-can"></i><span class="hidden sm:inline">削除</span>
+        </button>
+      </div>
+
+      <!-- 操作ヒント -->
+      <div class="absolute top-3 left-3 bg-white/80 backdrop-blur px-3 py-1 rounded-full text-[11px] font-medium text-gray-600 shadow-sm pointer-events-none hidden sm:flex items-center gap-1.5">
+        <i class="fa-solid fa-hand-pointer text-gray-400"></i>
+        <span>ドラッグで移動・タップで選択</span>
+      </div>
+    </section>
+
+    <!-- 右側：操作パネル（UTme!風ツールサイドバー） -->
+    <aside class="w-full lg:w-[400px] xl:w-[420px] bg-white border-t lg:border-t-0 lg:border-l border-gray-200 flex flex-col shrink-0 h-[50vh] lg:h-full z-10 shadow-lg lg:shadow-none">
+
+      <!-- タブナビゲーション -->
+      <nav class="grid grid-cols-4 border-b border-gray-200 shrink-0 bg-white">
+        <button data-tab="text" onclick="switchTab('text')" class="tab-btn active py-3 text-xs font-bold flex flex-col items-center gap-1 border-b-2 border-black text-black transition">
+          <i class="fa-solid fa-font text-base"></i>
+          <span>文字</span>
+        </button>
+        <button data-tab="image" onclick="switchTab('image')" class="tab-btn py-3 text-xs font-bold flex flex-col items-center gap-1 border-b-2 border-transparent text-gray-400 hover:text-gray-700 transition">
+          <i class="fa-regular fa-image text-base"></i>
+          <span>画像</span>
+        </button>
+        <button data-tab="stamp" onclick="switchTab('stamp')" class="tab-btn py-3 text-xs font-bold flex flex-col items-center gap-1 border-b-2 border-transparent text-gray-400 hover:text-gray-700 transition">
+          <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
+          <span>スタンプ</span>
+        </button>
+        <button data-tab="bg" onclick="switchTab('bg')" class="tab-btn py-3 text-xs font-bold flex flex-col items-center gap-1 border-b-2 border-transparent text-gray-400 hover:text-gray-700 transition">
+          <i class="fa-solid fa-palette text-base"></i>
+          <span>背景色</span>
+        </button>
+      </nav>
+
+      <!-- タブコンテンツエリア -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+
+        <!-- 1. テキストタブ -->
+        <div id="tab-text" class="tab-content space-y-5">
+          <!-- 文字入力＆追加 -->
+          <div class="space-y-2.5">
+            <label class="text-xs font-bold text-gray-700 flex items-center justify-between">
+              <span>文字を追加・編集</span>
+              <span class="text-[10px] font-normal text-gray-400">改行もOK</span>
+            </label>
+            <textarea id="textInput" rows="2" placeholder="例：指さして / バーンして" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-black focus:bg-white transition resize-none">指さして</textarea>
+            <div class="flex gap-2">
+              <button onclick="addTextFromInput()" class="flex-1 py-2.5 bg-black hover:bg-gray-800 text-white text-sm font-bold rounded-xl transition flex items-center justify-center gap-2 active:scale-[0.98]">
+                <i class="fa-solid fa-plus"></i>
+                <span>うちわに追加</span>
+              </button>
+            </div>
+            <!-- クイック定型文 -->
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <span class="text-[10px] font-bold text-gray-400 self-center mr-1">定型文:</span>
+              <button onclick="quickAddText('バーンして')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-full transition">バーンして</button>
+              <button onclick="quickAddText('愛してる')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-full transition">愛してる</button>
+              <button onclick="quickAddText('ありがとう')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-full transition">ありがとう</button>
+              <button onclick="quickAddText('ウィンクして')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-full transition">ウィンクして</button>
+            </div>
+          </div>
+
+          <hr class="border-gray-100">
+
+          <!-- テキスト詳細設定（選択中のテキストに連動） -->
+          <div id="textPropsPanel" class="space-y-4">
+            <!-- フォント選択 -->
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold text-gray-700">フォント</label>
+              <select id="fontFamilySelect" onchange="updateSelectedTextProp('fontFamily', this.value)" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-black">
+                <option value="'Dela Gothic One', sans-serif">Dela Gothic One（極太インパクト）</option>
+                <option value="'M PLUS Rounded 1c', sans-serif">M PLUS Rounded（丸ゴシック）</option>
+                <option value="'Noto Sans JP', sans-serif">Noto Sans JP（王道ゴシック）</option>
+                <option value="'Kiwi Maru', serif">Kiwi Maru（ゆるかわ手書き風）</option>
+              </select>
+            </div>
+
+            <!-- サイズ・角度 -->
+            <div class="grid grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs font-bold text-gray-700">
+                  <span>文字サイズ</span>
+                  <span id="textSizeVal" class="text-gray-400">110</span>
+                </div>
+                <input id="textSizeRange" type="range" min="30" max="240" value="110" oninput="updateSelectedTextProp('fontSize', Number(this.value))" class="w-full">
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs font-bold text-gray-700">
+                  <span>角度</span>
+                  <span id="textAngleVal" class="text-gray-400">0°</span>
+                </div>
+                <input id="textAngleRange" type="range" min="-180" max="180" value="0" oninput="updateSelectedTextProp('angle', Number(this.value))" class="w-full">
+              </div>
+            </div>
+
+            <!-- 文字色 -->
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold text-gray-700">文字色</label>
+              <div class="flex items-center gap-2 flex-wrap">
+                <input id="textColorPicker" type="color" value="#FFE600" oninput="updateSelectedTextProp('color', this.value)" class="w-8 h-8">
+                <button onclick="updateSelectedTextProp('color', '#FFFFFF')" class="w-7 h-7 rounded-full border border-gray-300 bg-white hover:scale-110 transition"></button>
+                <button onclick="updateSelectedTextProp('color', '#111111')" class="w-7 h-7 rounded-full border border-gray-300 bg-[#111111] hover:scale-110 transition"></button>
+                <button onclick="updateSelectedTextProp('color', '#FFE600')" class="w-7 h-7 rounded-full border border-gray-300 bg-[#FFE600] hover:scale-110 transition"></button>
+                <button onclick="updateSelectedTextProp('color', '#FF2E7E')" class="w-7 h-7 rounded-full border border-gray-300 bg-[#FF2E7E] hover:scale-110 transition"></button>
+                <button onclick="updateSelectedTextProp('color', '#00D2FF')" class="w-7 h-7 rounded-full border border-gray-300 bg-[#00D2FF] hover:scale-110 transition"></button>
+                <button onclick="updateSelectedTextProp('color', '#FF5E00')" class="w-7 h-7 rounded-full border border-gray-300 bg-[#FF5E00] hover:scale-110 transition"></button>
+              </div>
+            </div>
+
+            <!-- 縁取り（フチ）1 -->
+            <div class="bg-gray-50 p-3 rounded-xl space-y-3 border border-gray-100">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-gray-700">縁取り（フチ）</label>
+                <div class="flex items-center gap-2">
+                  <input id="strokeColorPicker" type="color" value="#111111" oninput="updateSelectedTextProp('strokeColor', this.value)" class="w-6 h-6">
+                  <span id="strokeWidthVal" class="text-xs font-bold text-gray-400 w-7 text-right">16</span>
+                </div>
+              </div>
+              <input id="strokeWidthRange" type="range" min="0" max="45" value="16" oninput="updateSelectedTextProp('strokeWidth', Number(this.value))" class="w-full">
+            </div>
+
+            <!-- 2重フチ（外側） -->
+            <div class="bg-gray-50 p-3 rounded-xl space-y-3 border border-gray-100">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-gray-700 flex items-center gap-2 cursor-pointer">
+                  <input id="outerStrokeToggle" type="checkbox" checked onchange="updateSelectedTextProp('outerStrokeEnabled', this.checked)" class="w-4 h-4 accent-black rounded">
+                  <span>2重フチ（外側）</span>
+                </label>
+                <div class="flex items-center gap-2">
+                  <input id="outerStrokeColorPicker" type="color" value="#FFFFFF" oninput="updateSelectedTextProp('outerStrokeColor', this.value)" class="w-6 h-6">
+                  <span id="outerStrokeWidthVal" class="text-xs font-bold text-gray-400 w-7 text-right">12</span>
+                </div>
+              </div>
+              <input id="outerStrokeWidthRange" type="range" min="0" max="35" value="12" oninput="updateSelectedTextProp('outerStrokeWidth', Number(this.value))" class="w-full">
+            </div>
+
+            <!-- 影オンオフ -->
+            <div class="flex items-center justify-between px-1">
+              <label class="text-xs font-bold text-gray-700 flex items-center gap-2 cursor-pointer">
+                <input id="shadowToggle" type="checkbox" onchange="updateSelectedTextProp('shadowEnabled', this.checked)" class="w-4 h-4 accent-black rounded">
+                <span>ドロップシャドウ（影）をつける</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 画像タブ -->
+        <div id="tab-image" class="tab-content hidden space-y-5">
+          <div class="space-y-3">
+            <label class="block w-full border-2 border-dashed border-gray-300 hover:border-black bg-gray-50 hover:bg-gray-100 rounded-2xl p-6 text-center cursor-pointer transition">
+              <input type="file" id="imageUploadInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+              <div class="w-12 h-12 bg-white rounded-full shadow-sm flex items-center justify-center mx-auto mb-3 text-gray-700">
+                <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+              </div>
+              <p class="text-sm font-bold text-gray-800">画像をアップロード</p>
+              <p class="text-xs text-gray-400 mt-1">PNG / JPG / WEBP 対応</p>
+            </label>
+          </div>
+
+          <hr class="border-gray-100">
+
+          <!-- 選択中画像の設定 -->
+          <div id="imagePropsPanel" class="space-y-4">
+            <p id="noImageHint" class="text-xs text-gray-400 text-center py-4">キャンバス上の画像を選択すると<br>サイズや型抜きを調整できます。</p>
+            <div id="imageControls" class="hidden space-y-4">
+              <!-- トリミング形状 -->
+              <div class="space-y-2">
+                <label class="text-xs font-bold text-gray-700">切り抜き（型抜き）</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <button onclick="updateSelectedImageProp('clipShape', 'none')" data-clip="none" class="clip-btn py-2 border border-gray-200 rounded-xl text-xs font-bold hover:border-black transition flex flex-col items-center gap-1">
+                    <i class="fa-regular fa-square text-base"></i><span>そのまま</span>
+                  </button>
+                  <button onclick="updateSelectedImageProp('clipShape', 'circle')" data-clip="circle" class="clip-btn py-2 border border-gray-200 rounded-xl text-xs font-bold hover:border-black transition flex flex-col items-center gap-1">
+                    <i class="fa-regular fa-circle text-base"></i><span>丸型</span>
+                  </button>
+                  <button onclick="updateSelectedImageProp('clipShape', 'heart')" data-clip="heart" class="clip-btn py-2 border border-gray-200 rounded-xl text-xs font-bold hover:border-black transition flex flex-col items-center gap-1">
+                    <i class="fa-regular fa-heart text-base"></i><span>ハート型</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- サイズ・角度 -->
+              <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs font-bold text-gray-700">
+                    <span>サイズ</span>
+                    <span id="imgSizeVal" class="text-gray-400">100%</span>
+                  </div>
+                  <input id="imgSizeRange" type="range" min="20" max="250" value="100" oninput="updateSelectedImageProp('scale', Number(this.value)/100)" class="w-full">
+                </div>
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs font-bold text-gray-700">
+                    <span>角度</span>
+                    <span id="imgAngleVal" class="text-gray-400">0°</span>
+                  </div>
+                  <input id="imgAngleRange" type="range" min="-180" max="180" value="0" oninput="updateSelectedImageProp('angle', Number(this.value))" class="w-full">
+                </div>
+              </div>
+
+              <!-- 画像の白フ
